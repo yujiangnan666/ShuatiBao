@@ -4,7 +4,10 @@
 
 ## 下载安装
 
-前往 [**Releases 页面**](https://github.com/yujiangnan666/ShuatiBao/releases/latest) 下载最新的 `ShuatiBao-v*.apk`，在安卓手机上直接点击安装即可（如提示“未知来源应用”，允许浏览器/文件管理器安装即可）。
+- **直接下载安装包（推荐）**：👉 [**点击下载 ShuatiBao-v1.1.0.apk**](https://github.com/yujiangnan666/ShuatiBao/raw/main/releases/ShuatiBao-v1.1.0.apk)（166 KB）
+- **查看历史版本**：[**Releases 页面**](https://github.com/yujiangnan666/ShuatiBao/releases/latest)
+
+在安卓手机浏览器打开上方链接下载后直接点击安装即可（如系统提示“未知来源应用”，允许浏览器/文件管理器安装即可）。
 
 ---
 
