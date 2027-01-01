@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4F46E5" />
+  <title>刷题宝 · 多学科刷题助手</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== 1. 首页 / 刷题大厅 ==================== -->
+    <section id="screen-home" class="screen active">
+      <div class="top-bar">
+        <div>
+          <div class="top-bar-title">刷题宝</div>
+          <div class="top-bar-sub" id="home-date-sub">坚持每天刷一点，上岸更进一步</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="icon-btn" id="btn-quick-import" title="导入题库">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </button>
+          <button class="icon-btn" id="btn-theme-toggle" title="切换深浅色">
+            <svg id="icon-theme" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="scroll-body">
+        <!-- Hero Daily Progress Card -->
+        <div class="hero-card">
+          <div class="hero-top">
+            <div>
+              <div class="hero-greeting" id="hero-greeting">今日刷题计划</div>
+              <div class="hero-sub" id="hero-sub">选择下方学科，马上开始练习</div>
+            </div>
+            <div class="ring-wrap">
+              <svg viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="27" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="6"></circle>
+                <circle id="hero-ring-arc" cx="32" cy="32" r="27" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-dasharray="169.65" stroke-dashoffset="169.65"></circle>
+              </svg>
+              <div class="ring-text">
+                <div id="hero-ring-num">0/20</div>
+                <span>今日目标</span>
+              </div>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div>
+              <div class="hero-stat-val" id="hero-streak">0 天</div>
+              <div class="hero-stat-lbl">连续打卡</div>
+            </div>
+            <div>
+              <div class="hero-stat-val" id="hero-total">0 题</div>
+              <div class="hero-stat-lbl">累计刷题</div>
+            </div>
+            <div>
+              <div class="hero-stat-val" id="hero-acc">0%</div>
+              <div class="hero-stat-lbl">总正确率</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Practice Modes for Selected Subject -->
+        <div class="section-header" style="margin-top:4px;">
+          <div class="section-title">当前学科：<span id="home-active-subject-name" style="color:var(--primary)">全部学科</span></div>
+          <span class="section-link" id="home-active-count">100 题</span>
+        </div>
+
+        <div class="mode-grid">
+          <button class="mode-btn" id="btn-mode-seq">
+            <div class="mode-icon" style="background:#EEF2FF;color:#4F46E5;">📖</div>
+            <div>
+              <div class="mode-name">顺序刷题</div>
+              <div class="mode-desc" id="mode-seq-desc">断点续刷，稳扎稳打</div>
+            </div>
+          </button>
+          <button class="mode-btn" id="btn-mode-random">
+            <div class="mode-icon" style="background:#ECFEFF;color:#0284C7;">🎲</div>
+            <div>
+              <div class="mode-name">随机刷题</div>
+              <div class="mode-desc">打乱题序，强化记忆</div>
+            </div>
+          </button>
+          <button class="mode-btn" id="btn-mode-mem">
+            <div class="mode-icon" style="background:#FEF3C7;color:#D97706;">💡</div>
+            <div>
+              <div class="mode-name">背题模式</div>
+              <div class="mode-desc">直看答案与考点解析</div>
+            </div>
+          </button>
+          <button class="mode-btn" id="btn-mode-exam">
+            <div class="mode-icon" style="background:#ECFDF5;color:#059669;">⏱️</div>
+            <div>
+              <div class="mode-name">模拟考试</div>
+              <div class="mode-desc">限时作答，自动判分</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Subject List -->
+        <div class="section-header">
+          <div class="section-title">全部学科题库</div>
+          <button class="section-link" id="btn-home-add-q">+ 添加/导入</button>
+        </div>
+        <div class="subject-list" id="home-subject-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 模拟考试中心 ==================== -->
+    <section id="screen-exam-hub" class="screen">
+      <div class="top-bar">
+        <div>
+          <div class="top-bar-title">模拟考试</div>
+          <div class="top-bar-sub">全真倒计时演练，错题自动归档</div>
+        </div>
+      </div>
+      <div class="scroll-body">
+        <div class="card">
+          <div class="form-group">
+            <label class="form-label">选择考试学科</label>
+            <select id="exam-subject-select" class="form-select"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">试卷题量</label>
+            <div class="segment-row" id="exam-count-opts">
+              <button class="seg-opt" data-val="10">10 题</button>
+              <button class="seg-opt active" data-val="15">15 题</button>
+              <button class="seg-opt" data-val="20">20 题</button>
+              <button class="seg-opt" data-val="30">30 题</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">考试时长</label>
+            <div class="segment-row" id="exam-time-opts">
+              <button class="seg-opt" data-val="10">10 分钟</button>
+              <button class="seg-opt active" data-val="15">15 分钟</button>
+              <button class="seg-opt" data-val="30">30 分钟</button>
+              <button class="seg-opt" data-val="45">45 分钟</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">题型范围</label>
+            <div class="segment-row" id="exam-type-opts">
+              <button class="seg-opt active" data-val="all">全部题型</button>
+              <button class="seg-opt" data-val="single">仅单选</button>
+              <button class="seg-opt" data-val="multi_judge">多选+判断</button>
+            </div>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-2);margin-bottom:12px;" id="exam-available-hint">当前条件下可用题目：100 道</div>
+          <button class="btn-primary" id="btn-start-exam">开始模拟考试</button>
+        </div>
+
+        <div class="section-header">
+          <div class="section-title">历史模考成绩</div>
+          <span class="section-link" id="exam-history-count">0 次</span>
+        </div>
+        <div class="card" id="exam-history-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 错题本与收藏夹 ==================== -->
+    <section id="screen-review" class="screen">
+      <div class="top-bar">
+        <div>
+          <div class="top-bar-title">错题本与收藏</div>
+          <div class="top-bar-sub">精准消灭薄弱知识点</div>
+        </div>
+        <button class="pill-btn primary" id="btn-review-practice-all">专项重练</button>
+      </div>
+      <div class="scroll-body">
+        <div class="seg-tabs">
+          <button class="seg-tab active" data-review-tab="wrong" id="tab-wrong-btn">错题本 (0)</button>
+          <button class="seg-tab" data-review-tab="fav" id="tab-fav-btn">收藏夹 (0)</button>
+        </div>
+
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="review-search-input" placeholder="搜索题干、解析或标签关键词..." />
+        </div>
+
+        <div class="subject-chips" id="review-subject-chips"></div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 2px 10px;">
+          <span style="font-size:12.5px;color:var(--text-2);" id="review-count-label">共 0 道题</span>
+          <button class="pill-btn danger" id="btn-clear-wrong" style="font-size:12px;padding:4px 10px;">清空错题本</button>
+        </div>
+
+        <div id="review-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 学习统计与题库管理 ==================== -->
+    <section id="screen-stats" class="screen">
+      <div class="top-bar">
+        <div>
+          <div class="top-bar-title">统计与题库管理</div>
+          <div class="top-bar-sub">学习成长追踪 · 自定义题库导入导出</div>
+        </div>
+      </div>
+      <div class="scroll-body">
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-lbl">累计刷题量</div>
+            <div class="kpi-val" id="st-total">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-lbl">综合正确率</div>
+            <div class="kpi-val" id="st-acc" style="color:var(--success);">0%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-lbl">连续学习打卡</div>
+            <div class="kpi-val" id="st-streak" style="color:var(--warning);">0 天</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-lbl">已完成模考</div>
+            <div class="kpi-val" id="st-exams">0 次</div>
+          </div>
+        </div>
+
+        <!-- 7-Day Bar Chart -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div class="section-title">近 7 天刷题量</div>
+            <span style="font-size:12px;color:var(--text-2);" id="st-7day-sum">本周共 0 题</span>
+          </div>
+          <div class="bar-chart" id="st-bar-chart"></div>
+        </div>
+
+        <!-- Subject Breakdown -->
+        <div class="card">
+          <div class="section-title" style="margin-bottom:12px;">各学科掌握进度</div>
+          <div id="st-subject-bars"></div>
+        </div>
+
+        <!-- Study Calendar -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div class="section-title" id="st-cal-title">本月打卡日历</div>
+            <span style="font-size:12px;color:var(--primary);font-weight:700;" id="st-cal-days">本月已学 0 天</span>
+          </div>
+          <div class="cal-grid" id="st-calendar"></div>
+        </div>
+
+        <!-- Custom Question Bank Management -->
+        <div class="section-header">
+          <div class="section-title">题库导入、出题与分享</div>
+        </div>
+        <div class="card">
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button class="btn-primary" id="btn-open-import" style="padding:11px 12px;font-size:14px;">📥 导入 JSON/CSV</button>
+            <button class="btn-secondary" id="btn-open-add-q" style="padding:11px 12px;font-size:14px;">✏️ 手动录题</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn-secondary" id="btn-share-bank" style="padding:10px 12px;font-size:13.5px;">📤 分享题库给朋友</button>
+            <button class="btn-secondary" id="btn-export-bank" style="padding:10px 12px;font-size:13.5px;">💾 导出备份文件</button>
+          </div>
+          <div id="custom-subjects-manage" style="margin-top:12px;"></div>
+        </div>
+
+        <!-- Preferences -->
+        <div class="section-header">
+          <div class="section-title">刷题设置</div>
+        </div>
+        <div class="card">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">深色护眼模式</div>
+              <div class="setting-sub">夜间刷题更柔和舒适</div>
+            </div>
+            <button class="toggle" id="set-dark"></button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">答对自动跳转下一题</div>
+              <div class="setting-sub">单选/判断答对后 0.65 秒自动切题</div>
+            </div>
+            <button class="toggle" id="set-autonext"></button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">错题重练答对自动移除</div>
+              <div class="setting-sub">在错题本重做答对时自动移出</div>
+            </div>
+            <button class="toggle" id="set-autoremove"></button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">大号清晰字体</div>
+              <div class="setting-sub">放大题干与选项文字</div>
+            </div>
+            <button class="toggle" id="set-largefont"></button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">每日目标题量</div>
+              <div class="setting-sub">首页圆环打卡目标</div>
+            </div>
+            <select id="set-dailygoal" class="form-select" style="width:auto;padding:6px 10px;">
+              <option value="10">10 题</option>
+              <option value="20">20 题</option>
+              <option value="30">30 题</option>
+              <option value="50">50 题</option>
+              <option value="100">100 题</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title" style="color:var(--danger);">重置刷题进度与统计</div>
+              <div class="setting-sub">清空做题记录、错题和模考（保留自定义题库）</div>
+            </div>
+            <button class="pill-btn danger" id="btn-reset-progress">重置</button>
+          </div>
+        </div>
+        <div style="text-align:center;font-size:12px;color:var(--text-3);padding:6px 0 12px;">
+          刷题宝 v1.1.0 · 离线本地安全存储 · 支持自定义多学科
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. 沉浸式刷题屏 ==================== -->
+    <section id="screen-practice" class="screen">
+      <div class="top-bar">
+        <button class="icon-btn" id="btn-practice-back" title="返回">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div style="flex:1;min-width:0;">
+          <div class="top-bar-title" id="practice-title">顺序刷题</div>
+          <div class="top-bar-sub" id="practice-sub">英语四六级/考研</div>
+        </div>
+        <button class="pill-btn" id="btn-toggle-mem">背题</button>
+        <button class="icon-btn" id="btn-practice-fav" title="收藏">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-practice-sheet" title="答题卡">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        </button>
+      </div>
+      <div class="thin-progress"><div class="thin-progress-fill" id="practice-progress-bar"></div></div>
+
+      <div class="scroll-body no-nav" id="practice-body"></div>
+
+      <div class="practice-footer">
+        <button class="footer-nav-btn" id="btn-p-prev">上一题</button>
+        <button class="footer-counter" id="btn-p-counter">1 / 20</button>
+        <button class="footer-nav-btn primary" id="btn-p-next">下一题</button>
+      </div>
+    </section>
+
+    <!-- ==================== 6. 模拟考试作答屏 ==================== -->
+    <section id="screen-exam-run" class="screen">
+      <div class="top-bar">
+        <button class="icon-btn" id="btn-exam-exit" title="退出考试">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <div class="timer-pill" id="exam-timer">⏱ 15:00</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="pill-btn" id="btn-exam-flag">🚩 标记</button>
+          <button class="pill-btn primary" id="btn-exam-submit">交卷</button>
+        </div>
+      </div>
+      <div class="thin-progress"><div class="thin-progress-fill" id="exam-progress-bar"></div></div>
+
+      <div class="scroll-body no-nav" id="exam-body"></div>
+
+      <div class="practice-footer">
+        <button class="footer-nav-btn" id="btn-e-prev">上一题</button>
+        <button class="footer-counter" id="btn-e-counter">1 / 15</button>
+        <button class="footer-nav-btn primary" id="btn-e-next">下一题</button>
+      </div>
+    </section>
+
+    <!-- ==================== 7. 考试成绩与解析报告屏 ==================== -->
+    <section id="screen-exam-result" class="screen">
+      <div class="top-bar">
+        <button class="icon-btn" id="btn-result-back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="top-bar-title">模考成绩报告</div>
+      </div>
+      <div class="scroll-body no-nav" id="exam-result-body"></div>
+    </section>
+
+    <!-- ==================== 底部导航栏 ==================== -->
+    <nav class="bottom-nav" id="bottom-nav">
+      <button class="nav-item active" data-tab="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>刷题</span>
+      </button>
+      <button class="nav-item" data-tab="exam-hub">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>模考</span>
+      </button>
+      <button class="nav-item" data-tab="review">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>错题本</span>
+        <span class="nav-badge" id="nav-wrong-badge" style="display:none;">0</span>
+      </button>
+      <button class="nav-item" data-tab="stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>统计/题库</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== 弹窗：答题卡 ==================== -->
+  <div class="modal-backdrop" id="modal-sheet">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="sheet-modal-title">答题卡</div>
+        <button class="pill-btn" data-close-modal="modal-sheet">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="sheet-legend" id="sheet-legend"></div>
+        <div class="sheet-grid" id="sheet-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：导入题库 ==================== -->
+  <div class="modal-backdrop" id="modal-import">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">导入自定义题库 (JSON / CSV)</div>
+        <button class="pill-btn" data-close-modal="modal-import">关闭</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:var(--text-2);margin-bottom:12px;">
+          支持从手机选择 <b>.json</b> 或 <b>.csv</b> 题库文件，也可直接粘贴文本内容。自动识别新学科并合并去重！
+        </p>
+        <div class="btn-row" style="margin-bottom:12px;">
+          <button class="btn-primary" id="btn-pick-file">📂 从手机选文件</button>
+          <button class="btn-secondary" id="btn-fill-sample">✨ 填入示例模板</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">或直接粘贴 JSON / CSV 内容：</label>
+          <textarea id="import-textarea" class="form-textarea" placeholder="支持 JSON 数组、刷题宝导出的 JSON 文件，或表格导出的 CSV 文本..."></textarea>
+        </div>
+        <button class="btn-primary" id="btn-parse-import" style="margin-bottom:14px;">确认解析并导入</button>
+
+        <details style="font-size:12.5px;color:var(--text-2);">
+          <summary style="cursor:pointer;font-weight:700;color:var(--primary);margin-bottom:6px;">查看 JSON / CSV 格式说明</summary>
+          <div style="margin-top:6px;"><b>1. CSV 表格格式（可直接用 Excel 编辑后另存为 UTF-8 CSV）：</b></div>
+          <div class="code-preview">学科,题型,题干,选项A,选项B,选项C,选项D,答案,解析,标签
+医学基础,single,正常成年人安静状态心率范围是？,40-50次/分,60-100次/分,110-130次/分,140次以上,B,正常成人窦性心率为60-100次/分。,生理学
+医学基础,judge,红细胞主要负责运输氧气。,正确,错误,,,A,红细胞含血红蛋白，负责运氧。,血液</div>
+          <div><b>2. JSON 格式：</b>支持 <code>single</code>(单选)/<code>multiple</code>(多选)/<code>judge</code>(判断)，答案支持 <code>"A"</code>、<code>"ABC"</code> 或索引数组 <code>[0,2]</code>。</div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：手动录入单题 ==================== -->
+  <div class="modal-backdrop" id="modal-add-q">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">手动添加题目 / 新建学科</div>
+        <button class="pill-btn" data-close-modal="modal-add-q">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">所属学科（选已有或输入新学科名）</label>
+          <input type="text" id="add-q-subject" list="subject-datalist" class="form-input" placeholder="例如：考研政治、医学护理、日语N2..." />
+          <datalist id="subject-datalist"></datalist>
+        </div>
+        <div class="form-group">
+          <label class="form-label">题型</label>
+          <div class="segment-row" id="add-q-type-opts">
+            <button class="seg-opt active" data-val="single">单选题</button>
+            <button class="seg-opt" data-val="multiple">多选题</button>
+            <button class="seg-opt" data-val="judge">判断题</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">题干内容</label>
+          <textarea id="add-q-stem" class="form-textarea" style="min-height:74px;font-family:inherit;font-size:14px;" placeholder="输入题目问题..."></textarea>
+        </div>
+        <div id="add-q-options-wrap">
+          <div class="form-group"><label class="form-label">选项 A</label><input type="text" id="add-q-opt0" class="form-input" placeholder="选项 A 内容" /></div>
+          <div class="form-group"><label class="form-label">选项 B</label><input type="text" id="add-q-opt1" class="form-input" placeholder="选项 B 内容" /></div>
+          <div class="form-group"><label class="form-label">选项 C（可选）</label><input type="text" id="add-q-opt2" class="form-input" placeholder="选项 C 内容" /></div>
+          <div class="form-group"><label class="form-label">选项 D（可选）</label><input type="text" id="add-q-opt3" class="form-input" placeholder="选项 D 内容" /></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" id="add-q-ans-label">正确答案（如 A，多选填 AB）</label>
+          <input type="text" id="add-q-answer" class="form-input" placeholder="例如：A 或 AC" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">答案解析（可选）</label>
+          <textarea id="add-q-explain" class="form-textarea" style="min-height:66px;font-family:inherit;font-size:14px;" placeholder="输入解析，方便复盘记忆..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">知识点标签（可选）</label>
+          <input type="text" id="add-q-tag" class="form-input" placeholder="例如：高频考点" />
+        </div>
+        <button class="btn-primary" id="btn-save-add-q">保存到题库</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：通用确认框 ==================== -->
+  <div class="modal-backdrop" id="modal-confirm">
+    <div class="modal-sheet" style="max-height:50vh;">
+      <div class="modal-header">
+        <div class="modal-title" id="confirm-title">确认操作</div>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-msg" style="font-size:14.5px;color:var(--text-2);margin-bottom:18px;line-height:1.6;"></p>
+        <div class="btn-row">
+          <button class="btn-secondary" id="btn-confirm-cancel">取消</button>
+          <button class="btn-primary" id="btn-confirm-ok">确认</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="browser-file-input" accept=".json,.csv,.txt" style="display:none;" />
+  <div class="toast" id="toast"></div>
+
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
