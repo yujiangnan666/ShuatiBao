@@ -85,6 +85,45 @@
       } else {
         this.exportFile(filename, content);
       }
+    },
+    async copyText(text) {
+      try {
+        if (hasAndroid() && typeof window.AndroidBridge.copyText === 'function') {
+          return !!window.AndroidBridge.copyText(String(text || ''));
+        }
+      } catch (e) {}
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(String(text || ''));
+          return true;
+        }
+      } catch (e) {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = String(text || '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    },
+    async readClipboard() {
+      try {
+        if (hasAndroid() && typeof window.AndroidBridge.readClipboard === 'function') {
+          return String(window.AndroidBridge.readClipboard() || '');
+        }
+      } catch (e) {}
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          return String(await navigator.clipboard.readText() || '');
+        }
+      } catch (e) {}
+      return '';
     }
   };
 
@@ -93,6 +132,9 @@
     return {
       customSubjects: [],
       customQuestions: [],
+      editedBuiltins: {}, // qId -> modified question object
+      deletedBuiltinIds: [], // array of hidden built-in qIds
+      editedBuiltinSubjects: {}, // subId -> { name, icon, color, desc }
       records: {}, // qId -> { attempts, correct, wrong, lastCorrect, lastTime }
       wrongMap: {}, // qId -> wrongCount
       favorites: [], // array of qId
@@ -116,6 +158,9 @@
     if (loaded && typeof loaded === 'object') {
       state = Object.assign(createDefaultState(), loaded);
       state.settings = Object.assign(createDefaultState().settings, loaded.settings || {});
+      state.editedBuiltins = state.editedBuiltins || {};
+      state.deletedBuiltinIds = state.deletedBuiltinIds || [];
+      state.editedBuiltinSubjects = state.editedBuiltinSubjects || {};
     }
   }
 
@@ -188,11 +233,21 @@
   }
 
   function getAllSubjects() {
-    return [...(window.DEFAULT_SUBJECTS || []), ...(state.customSubjects || [])];
+    const builtins = (window.DEFAULT_SUBJECTS || []).map(s => {
+      const ov = state.editedBuiltinSubjects && state.editedBuiltinSubjects[s.id];
+      return ov ? Object.assign({}, s, ov, { id: s.id, builtin: true }) : s;
+    });
+    return [...builtins, ...(state.customSubjects || [])];
   }
 
   function getAllQuestions() {
-    return [...(window.DEFAULT_QUESTIONS || []), ...(state.customQuestions || [])];
+    const deleted = new Set(state.deletedBuiltinIds || []);
+    const edited = state.editedBuiltins || {};
+    const builtins = (window.DEFAULT_QUESTIONS || [])
+      .filter(q => !deleted.has(q.id))
+      .map(q => (edited[q.id] ? Object.assign({}, q, edited[q.id], { id: q.id, builtin: true }) : Object.assign({}, q, { builtin: true })));
+    const customs = (state.customQuestions || []).map(q => Object.assign({}, q, { builtin: false }));
+    return [...builtins, ...customs];
   }
 
   function getQuestionById(id) {
@@ -307,6 +362,7 @@
     if (tab === 'home') renderHome();
     if (tab === 'exam-hub') renderExamHub();
     if (tab === 'review') renderReview();
+    if (tab === 'bank' && window.BankModule) window.BankModule.renderBank();
     if (tab === 'stats') renderStats();
   }
 
@@ -1253,50 +1309,10 @@
     }
     document.getElementById('st-cal-days').textContent = `本月已打卡 ${studiedDays} 天`;
     document.getElementById('st-calendar').innerHTML = calHtml;
-
-    // Custom subjects management
-    const customSubs = state.customSubjects || [];
-    const customQs = state.customQuestions || [];
-    const manageEl = document.getElementById('custom-subjects-manage');
-    if (!customSubs.length && !customQs.length) {
-      const biSubs = (window.DEFAULT_SUBJECTS || []).length;
-      const biQs = (window.DEFAULT_QUESTIONS || []).length;
-      manageEl.innerHTML = `<div style="font-size:12.5px;color:var(--text-2);text-align:center;padding-top:4px;">当前已内置 ${biSubs} 大学科共 ${biQs} 题，可随时导入 JSON/CSV 扩展你的专属题库</div>`;
-    } else {
-      let mHtml = `<div style="font-size:13px;font-weight:700;color:var(--text-2);margin-bottom:8px;">已导入/自建题目：共 ${customQs.length} 道</div>`;
-      customSubs.forEach(s => {
-        const cnt = customQs.filter(q => q.subjectId === s.id).length;
-        mHtml += `
-          <div class="setting-row" style="padding:8px 0;">
-            <div>
-              <div class="setting-title">${escHtml(s.icon)} ${escHtml(s.name)}</div>
-              <div class="setting-sub">共 ${cnt} 道自定义题</div>
-            </div>
-            <button class="pill-btn danger" data-del-sub="${escHtml(s.id)}" style="font-size:12px;">删除学科</button>
-          </div>
-        `;
-      });
-      manageEl.innerHTML = mHtml;
-      manageEl.querySelectorAll('[data-del-sub]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const sid = btn.dataset.delSub;
-          const subObj = getSubjectById(sid);
-          showConfirm('删除自定义学科', `确定删除「${subObj ? subObj.name : sid}」及其所有自定义题目吗？`, () => {
-            state.customSubjects = state.customSubjects.filter(s => s.id !== sid);
-            state.customQuestions = state.customQuestions.filter(q => q.subjectId !== sid);
-            saveState();
-            showToast('已删除自定义学科');
-            renderStats();
-            renderHome();
-          }, '删除');
-        });
-      });
-    }
-
     applySettings();
   }
 
-  // ==================== 6. Import / Export / Add Question ====================
+  // ==================== 6. Shared Subject & Export Helpers ====================
   function ensureSubjectByName(name) {
     const clean = (name || '').trim() || '自定义题库';
     const existing = getAllSubjects().find(s => s.name === clean || s.id === clean);
@@ -1326,10 +1342,10 @@
     }
     const str = String(ansRaw == null ? '' : ansRaw).trim();
     if (!str) return [];
-    if (type === 'judge') {
-      const lower = str.toLowerCase();
-      if (['对', '正确', 'true', 't', 'yes', 'y', '1', 'a', '√'].includes(lower)) return [0];
-      if (['错', '错误', 'false', 'f', 'no', 'n', '0', 'b', '×'].includes(lower)) return [1];
+    const lower = str.toLowerCase();
+    if (type === 'judge' || ['对', '正确', '错', '错误', 'true', 'false', '√', '×', '✓', '✕'].includes(lower)) {
+      if (['对', '正确', 'true', 't', 'yes', 'y', '1', 'a', '√', '✓'].includes(lower)) return [0];
+      if (['错', '错误', 'false', 'f', 'no', 'n', '0', 'b', '×', '✕'].includes(lower)) return [1];
     }
     const upper = str.toUpperCase();
     const indices = [];
@@ -1399,159 +1415,30 @@
     return ansLen > 1 ? 'multiple' : 'single';
   }
 
-  function importRawText(rawText) {
-    const text = (rawText || '').replace(/^\uFEFF/, '').trim();
-    if (!text) {
-      showToast('内容为空，请先选择文件或粘贴题库');
-      return;
-    }
-
-    let rawQuestions = [];
-    let importedSubjectsMeta = [];
-
-    if (text.startsWith('{') || text.startsWith('[')) {
-      try {
-        const parsed = JSON.parse(text);
-        if (Array.isArray(parsed)) {
-          rawQuestions = parsed;
-        } else if (parsed && Array.isArray(parsed.questions)) {
-          rawQuestions = parsed.questions;
-          if (Array.isArray(parsed.subjects)) importedSubjectsMeta = parsed.subjects;
-        } else if (parsed && parsed.stem) {
-          rawQuestions = [parsed];
-        } else {
-          throw new Error('JSON 需包含 questions 数组或为题目数组');
-        }
-      } catch (e) {
-        showToast('JSON 解析失败：' + e.message);
-        return;
-      }
+  function buildExportPayload(subjectId) {
+    let subjects, questions;
+    if (subjectId && subjectId !== 'all') {
+      const sub = getSubjectById(subjectId);
+      subjects = sub ? [sub] : [];
+      questions = getQuestionsForSubject(subjectId);
     } else {
-      // Parse as CSV
-      const rows = parseCSVRows(text);
-      if (rows.length < 2) {
-        showToast('CSV 至少需要包含表头行和 1 行题目');
-        return;
-      }
-      const header = rows[0].map(h => h.toLowerCase());
-      const findCol = (names, fallback) => {
-        const idx = header.findIndex(h => names.some(n => h.includes(n)));
-        return idx >= 0 ? idx : fallback;
-      };
-      const cSub = findCol(['学科', '科目', 'subject'], 0);
-      const cType = findCol(['题型', 'type'], 1);
-      const cStem = findCol(['题干', '题目', 'stem', 'question'], 2);
-      const cA = findCol(['选项a', 'optiona', 'a'], 3);
-      const cB = findCol(['选项b', 'optionb', 'b'], 4);
-      const cC = findCol(['选项c', 'optionc', 'c'], 5);
-      const cD = findCol(['选项d', 'optiond', 'd'], 6);
-      const cAns = findCol(['答案', 'answer'], 7);
-      const cExp = findCol(['解析', 'explain', 'explanation'], 8);
-      const cTag = findCol(['标签', 'tag'], 9);
-
-      for (let i = 1; i < rows.length; i++) {
-        const r = rows[i];
-        const stem = r[cStem];
-        if (!stem) continue;
-        const opts = [r[cA], r[cB], r[cC], r[cD]].filter(x => x && x.length > 0);
-        rawQuestions.push({
-          subject: r[cSub] || '导入题库',
-          type: r[cType] || 'single',
-          stem,
-          options: opts,
-          answer: r[cAns] || '',
-          explanation: r[cExp] || '',
-          tag: r[cTag] || ''
-        });
-      }
+      subjects = getAllSubjects();
+      questions = getAllQuestions();
     }
-
-    // Create subjects from metadata first
-    const subIdMap = {};
-    importedSubjectsMeta.forEach(sm => {
-      if (sm && sm.name) {
-        const newId = ensureSubjectByName(sm.name);
-        if (sm.id) subIdMap[sm.id] = newId;
-      }
-    });
-
-    const existingKeys = new Set(getAllQuestions().map(q => q.subjectId + '::' + q.stem.trim()));
-    let added = 0;
-    let skipped = 0;
-
-    rawQuestions.forEach((rq, idx) => {
-      const stem = String(rq.stem || rq.question || '').trim();
-      if (!stem) { skipped++; return; }
-
-      let subId = rq.subjectId && subIdMap[rq.subjectId] ? subIdMap[rq.subjectId] : null;
-      if (!subId && rq.subjectId && getSubjectById(rq.subjectId)) subId = rq.subjectId;
-      if (!subId) subId = ensureSubjectByName(rq.subject || rq.subjectName || rq.subjectId || '导入题库');
-
-      let type = normalizeType(rq.type, 1);
-      let options = Array.isArray(rq.options) ? rq.options.map(o => String(o).trim()).filter(Boolean) : [];
-      if (type === 'judge' && options.length < 2) {
-        options = ['正确', '错误'];
-      }
-      if (options.length < 2) { skipped++; return; }
-
-      const ans = parseAnswerValue(rq.answer, type, options.length);
-      if (!ans.length) { skipped++; return; }
-      type = normalizeType(rq.type, ans.length);
-
-      const dedupeKey = subId + '::' + stem;
-      if (existingKeys.has(dedupeKey)) { skipped++; return; }
-      existingKeys.add(dedupeKey);
-
-      state.customQuestions.push({
-        id: 'cq_' + Date.now().toString(36) + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
-        subjectId: subId,
-        type,
-        stem,
-        options,
-        answer: ans,
-        explanation: String(rq.explanation || rq.explain || '').trim(),
-        tag: String(rq.tag || '').trim(),
-        difficulty: Number(rq.difficulty) || 2
-      });
-      added++;
-    });
-
-    saveState();
-    closeModal('modal-import');
-    document.getElementById('import-textarea').value = '';
-    showToast(`成功导入 ${added} 道题${skipped > 0 ? `（跳过重复/无效 ${skipped} 道）` : ''}`);
-    renderHome();
-    if (currentTab === 'stats') renderStats();
-  }
-
-  function buildExportPayload() {
-    const useCustomOnly = state.customQuestions.length > 0;
-    const subjects = useCustomOnly ? state.customSubjects : getAllSubjects();
-    const questions = useCustomOnly ? state.customQuestions : getAllQuestions();
     return JSON.stringify({
       app: '刷题宝 MultiQuiz',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       subjects,
       questions
     }, null, 2);
   }
 
-  function openAddQuestionModal() {
-    const dl = document.getElementById('subject-datalist');
-    dl.innerHTML = getAllSubjects().map(s => `<option value="${escHtml(s.name)}"></option>`).join('');
-    if (selectedHomeSubject !== 'all') {
-      const sub = getSubjectById(selectedHomeSubject);
-      if (sub) document.getElementById('add-q-subject').value = sub.name;
-    }
-    openModal('modal-add-q');
-  }
-
   // ==================== Native Android Callbacks ====================
   window.__onFilePicked = function (filename, content) {
-    document.getElementById('import-textarea').value = content || '';
-    showToast('已读取文件：' + filename);
-    openModal('modal-import');
+    if (window.BankModule && typeof window.BankModule.onFilePicked === 'function') {
+      window.BankModule.onFilePicked(filename, content);
+    }
   };
 
   window.__onExportDone = function (msg) {
@@ -1601,8 +1488,10 @@
       saveState();
       applySettings();
     });
-    document.getElementById('btn-quick-import').addEventListener('click', () => openModal('modal-import'));
-    document.getElementById('btn-home-add-q').addEventListener('click', () => openAddQuestionModal());
+    document.getElementById('btn-quick-import').addEventListener('click', () => {
+      if (window.BankModule) window.BankModule.openImportModal();
+    });
+    document.getElementById('btn-home-add-q').addEventListener('click', () => switchTab('bank'));
 
     // Home modes
     document.getElementById('btn-mode-seq').addEventListener('click', () => {
@@ -1800,16 +1689,14 @@
       }, '清空');
     });
 
-    // Stats & bank management
-    document.getElementById('btn-open-import').addEventListener('click', () => openModal('modal-import'));
-    document.getElementById('btn-open-add-q').addEventListener('click', openAddQuestionModal);
+    // Export / share full bank
     document.getElementById('btn-share-bank').addEventListener('click', () => {
       const fname = `刷题宝题库_${todayKey(0)}.json`;
-      Bridge.shareFile(fname, buildExportPayload(), '分享刷题宝题库给朋友');
+      Bridge.shareFile(fname, buildExportPayload('all'), '分享刷题宝题库给朋友');
     });
     document.getElementById('btn-export-bank').addEventListener('click', () => {
       const fname = `刷题宝备份_${todayKey(0)}.json`;
-      Bridge.exportFile(fname, buildExportPayload());
+      Bridge.exportFile(fname, buildExportPayload('all'));
     });
 
     // Settings toggles
@@ -1843,86 +1730,6 @@
       }, '确认重置');
     });
 
-    // Import modal
-    document.getElementById('btn-pick-file').addEventListener('click', () => Bridge.pickFile());
-    document.getElementById('browser-file-input').addEventListener('change', e => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => window.__onFilePicked(file.name, String(reader.result || ''));
-      reader.readAsText(file, 'utf-8');
-    });
-    document.getElementById('btn-fill-sample').addEventListener('click', () => {
-      document.getElementById('import-textarea').value =
-`学科,题型,题干,选项A,选项B,选项C,选项D,答案,解析,标签
-线性代数,single,若 n 阶方阵 A 可逆，则其行列式 |A| 满足？,|A| = 0,|A| ≠ 0,|A| = 1,|A| > 0,B,n 阶矩阵可逆的充分必要条件是行列式 |A| ≠ 0（满秩）。,矩阵与行列式
-线性代数,multiple,以下哪些条件与“n 阶方阵 A 可逆”等价？,A 的秩 r(A) = n,齐次方程组 Ax = 0 只有零解,A 的特征值全不为 0,A 是对称矩阵,ABC,可逆 ⇔ 满秩 ⇔ |A|≠0 ⇔ Ax=0仅有零解 ⇔ 特征值全非零；对称矩阵不一定可逆。,可逆等价条件
-线性代数,judge,两个同阶可逆矩阵 A 和 B 的乘积满足 (AB)⁻¹ = B⁻¹A⁻¹。,正确,错误,,,A,矩阵乘积的逆等于各矩阵逆的反序乘积。,矩阵运算`;
-      showToast('已填入线性代数 CSV 示例，点击下方按钮即可导入');
-    });
-    document.getElementById('btn-parse-import').addEventListener('click', () => {
-      importRawText(document.getElementById('import-textarea').value);
-    });
-
-    // Add Question modal
-    let addQType = 'single';
-    document.getElementById('add-q-type-opts').querySelectorAll('.seg-opt').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.getElementById('add-q-type-opts').querySelectorAll('.seg-opt').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        addQType = btn.dataset.val;
-        const isJudge = addQType === 'judge';
-        document.getElementById('add-q-options-wrap').style.display = isJudge ? 'none' : 'block';
-        document.getElementById('add-q-ans-label').textContent = isJudge
-          ? '正确答案（填 正确 或 错误）'
-          : addQType === 'multiple'
-            ? '正确答案（多选直接连写字母，如 ABC）'
-            : '正确答案（填字母，如 A）';
-      });
-    });
-    document.getElementById('btn-save-add-q').addEventListener('click', () => {
-      const subName = document.getElementById('add-q-subject').value.trim() || '自定义题库';
-      const stem = document.getElementById('add-q-stem').value.trim();
-      const ansRaw = document.getElementById('add-q-answer').value.trim();
-      const explain = document.getElementById('add-q-explain').value.trim();
-      const tag = document.getElementById('add-q-tag').value.trim();
-
-      if (!stem) { showToast('请输入题干内容'); return; }
-      const options = addQType === 'judge'
-        ? ['正确', '错误']
-        : [0, 1, 2, 3].map(i => document.getElementById('add-q-opt' + i).value.trim()).filter(Boolean);
-      if (options.length < 2) { showToast('请至少填写 2 个选项'); return; }
-
-      const ans = parseAnswerValue(ansRaw, addQType, options.length);
-      if (!ans.length) { showToast('答案格式不正确，请检查'); return; }
-
-      const subId = ensureSubjectByName(subName);
-      state.customQuestions.push({
-        id: 'mq_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
-        subjectId: subId,
-        type: addQType,
-        stem,
-        options,
-        answer: ans,
-        explanation: explain,
-        tag,
-        difficulty: 2
-      });
-      saveState();
-
-      // Clear form
-      document.getElementById('add-q-stem').value = '';
-      [0, 1, 2, 3].forEach(i => document.getElementById('add-q-opt' + i).value = '');
-      document.getElementById('add-q-answer').value = '';
-      document.getElementById('add-q-explain').value = '';
-      document.getElementById('add-q-tag').value = '';
-
-      closeModal('modal-add-q');
-      showToast(`已添加到「${subName}」题库！`);
-      renderHome();
-      if (currentTab === 'stats') renderStats();
-    });
-
     // Modals close & confirm
     document.querySelectorAll('[data-close-modal]').forEach(btn => {
       btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
@@ -1942,6 +1749,44 @@
       }
     });
   }
+
+  // ==================== Export Shared Core API ====================
+  window.QuizCore = {
+    LETTERS,
+    CUSTOM_COLORS,
+    CUSTOM_ICONS,
+    Bridge,
+    getState: () => state,
+    saveState,
+    escHtml,
+    renderStem,
+    todayKey,
+    formatAnswerLetters,
+    typeLabel,
+    diffStars,
+    getAllSubjects,
+    getAllQuestions,
+    getQuestionById,
+    getSubjectById,
+    getQuestionsForSubject,
+    ensureSubjectByName,
+    parseAnswerValue,
+    parseCSVRows,
+    normalizeType,
+    buildExportPayload,
+    showToast,
+    showConfirm,
+    openModal,
+    closeModal,
+    switchTab,
+    renderHome,
+    renderReview,
+    renderStats,
+    updateNavBadges,
+    startPractice,
+    getSelectedHomeSubject: () => selectedHomeSubject,
+    getCurrentTab: () => currentTab
+  };
 
   // ==================== Boot ====================
   initState();

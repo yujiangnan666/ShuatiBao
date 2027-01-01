@@ -10,7 +10,7 @@ BUILD_DIR="$ROOT_DIR/build"
 DIST_DIR="$ROOT_DIR/dist"
 SRC_MAIN="$ROOT_DIR/app/src/main"
 KEYSTORE="$ROOT_DIR/quizmaster-release.jks"
-APK_NAME="ShuatiBao-v1.1.0.apk"
+APK_NAME="ShuatiBao-v1.2.0.apk"
 
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR/res_compiled" "$BUILD_DIR/gen" "$BUILD_DIR/classes" "$BUILD_DIR/dex" "$DIST_DIR"
@@ -30,8 +30,8 @@ echo "[3/7] Linking resources & assets with aapt2..."
   -o "$BUILD_DIR/app-unaligned.apk" \
   --min-sdk-version 24 \
   --target-sdk-version 35 \
-  --version-code 2 \
-  --version-name "1.1.0" \
+  --version-code 3 \
+  --version-name "1.2.0" \
   "$BUILD_DIR/res_compiled/resources.zip"
 
 echo "[4/7] Compiling Java sources..."

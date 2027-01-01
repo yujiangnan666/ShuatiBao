@@ -17,7 +17,7 @@
           <div class="top-bar-sub" id="home-date-sub">坚持每天刷一点，上岸更进一步</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-          <button class="icon-btn" id="btn-quick-import" title="导入题库">
+          <button class="icon-btn" id="btn-quick-import" title="批量导入题库">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           </button>
           <button class="icon-btn" id="btn-theme-toggle" title="切换深浅色">
@@ -64,7 +64,7 @@
         <!-- Quick Practice Modes for Selected Subject -->
         <div class="section-header" style="margin-top:4px;">
           <div class="section-title">当前学科：<span id="home-active-subject-name" style="color:var(--primary)">全部学科</span></div>
-          <span class="section-link" id="home-active-count">100 题</span>
+          <span class="section-link" id="home-active-count">90 题</span>
         </div>
 
         <div class="mode-grid">
@@ -101,7 +101,7 @@
         <!-- Subject List -->
         <div class="section-header">
           <div class="section-title">全部学科题库</div>
-          <button class="section-link" id="btn-home-add-q">+ 添加/导入</button>
+          <button class="section-link" id="btn-home-add-q">+ 录题/管理</button>
         </div>
         <div class="subject-list" id="home-subject-list"></div>
       </div>
@@ -147,7 +147,7 @@
               <button class="seg-opt" data-val="multi_judge">多选+判断</button>
             </div>
           </div>
-          <div style="font-size:12.5px;color:var(--text-2);margin-bottom:12px;" id="exam-available-hint">当前条件下可用题目：100 道</div>
+          <div style="font-size:12.5px;color:var(--text-2);margin-bottom:12px;" id="exam-available-hint">当前条件下可用题目：90 道</div>
           <button class="btn-primary" id="btn-start-exam">开始模拟考试</button>
         </div>
 
@@ -190,12 +190,82 @@
       </div>
     </section>
 
-    <!-- ==================== 4. 学习统计与题库管理 ==================== -->
+    <!-- ==================== 4. 题库管理与录入中心 (NEW) ==================== -->
+    <section id="screen-bank" class="screen">
+      <div class="top-bar">
+        <div>
+          <div class="top-bar-title">题库录入与管理</div>
+          <div class="top-bar-sub" id="bank-summary-sub">批量粘贴识别 · 数学符号录题 · AI 出题</div>
+        </div>
+        <button class="pill-btn primary" id="btn-bank-new-sub">+ 新建学科</button>
+      </div>
+      <div class="scroll-body">
+        <!-- 4-tile Mobile Entry Bar -->
+        <div class="bank-action-grid">
+          <button class="bank-tile" id="btn-bank-smart-paste">
+            <div class="bank-tile-icon" style="background:#EEF2FF;color:#4F46E5;">📋</div>
+            <div class="bank-tile-lbl">批量粘贴</div>
+          </button>
+          <button class="bank-tile" id="btn-bank-manual-add">
+            <div class="bank-tile-icon" style="background:#ECFDF5;color:#059669;">✏️</div>
+            <div class="bank-tile-lbl">手动录题</div>
+          </button>
+          <button class="bank-tile" id="btn-bank-ai-prompt">
+            <div class="bank-tile-icon" style="background:#F3E8FF;color:#7C3AED;">🤖</div>
+            <div class="bank-tile-lbl">AI提示词</div>
+          </button>
+          <button class="bank-tile" id="btn-bank-file-import">
+            <div class="bank-tile-icon" style="background:#FEF3C7;color:#D97706;">📂</div>
+            <div class="bank-tile-lbl">文件导入</div>
+          </button>
+        </div>
+
+        <div class="seg-tabs">
+          <button class="seg-tab active" data-bank-tab="questions" id="tab-bank-qs">全部题目</button>
+          <button class="seg-tab" data-bank-tab="subjects" id="tab-bank-subs">学科管理与分享</button>
+        </div>
+
+        <!-- Sub-view A: Browse / Search / Edit Questions -->
+        <div id="bank-view-questions">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="bank-search-input" placeholder="搜索题干、选项、解析或知识点标签..." />
+          </div>
+          <div class="subject-chips" id="bank-subject-chips"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:2px 2px 10px;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;gap:6px;" id="bank-type-pills">
+              <button class="pill-btn active" data-btype="all" style="font-size:12px;padding:4px 10px;">全部</button>
+              <button class="pill-btn" data-btype="single" style="font-size:12px;padding:4px 10px;">单选</button>
+              <button class="pill-btn" data-btype="multiple" style="font-size:12px;padding:4px 10px;">多选</button>
+              <button class="pill-btn" data-btype="judge" style="font-size:12px;padding:4px 10px;">判断</button>
+              <button class="pill-btn" data-btype="custom" style="font-size:12px;padding:4px 10px;">仅自建</button>
+            </div>
+            <span style="font-size:12px;color:var(--text-2);" id="bank-q-count">0 题</span>
+          </div>
+          <div id="bank-question-list"></div>
+        </div>
+
+        <!-- Sub-view B: Subjects Manager & Export/Share -->
+        <div id="bank-view-subjects" style="display:none;">
+          <div class="card" style="padding:12px 14px;margin-bottom:12px;">
+            <div style="font-size:13px;color:var(--text-2);margin-bottom:10px;">可按单个学科导出分享给同学，或整库备份：</div>
+            <div class="btn-row">
+              <button class="btn-secondary" id="btn-share-bank" style="padding:10px 10px;font-size:13px;">📤 分享整库</button>
+              <button class="btn-secondary" id="btn-export-bank" style="padding:10px 10px;font-size:13px;">💾 备份全部</button>
+            </div>
+          </div>
+          <div id="bank-subject-manage-list"></div>
+          <div style="text-align:center;margin-top:8px;" id="bank-restore-builtin-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. 学习统计与偏好设置 ==================== -->
     <section id="screen-stats" class="screen">
       <div class="top-bar">
         <div>
-          <div class="top-bar-title">统计与题库管理</div>
-          <div class="top-bar-sub">学习成长追踪 · 自定义题库导入导出</div>
+          <div class="top-bar-title">学习统计与设置</div>
+          <div class="top-bar-sub">成长趋势追踪 · 个性化刷题体验</div>
         </div>
       </div>
       <div class="scroll-body">
@@ -241,22 +311,6 @@
             <span style="font-size:12px;color:var(--primary);font-weight:700;" id="st-cal-days">本月已学 0 天</span>
           </div>
           <div class="cal-grid" id="st-calendar"></div>
-        </div>
-
-        <!-- Custom Question Bank Management -->
-        <div class="section-header">
-          <div class="section-title">题库导入、出题与分享</div>
-        </div>
-        <div class="card">
-          <div class="btn-row" style="margin-bottom:10px;">
-            <button class="btn-primary" id="btn-open-import" style="padding:11px 12px;font-size:14px;">📥 导入 JSON/CSV</button>
-            <button class="btn-secondary" id="btn-open-add-q" style="padding:11px 12px;font-size:14px;">✏️ 手动录题</button>
-          </div>
-          <div class="btn-row">
-            <button class="btn-secondary" id="btn-share-bank" style="padding:10px 12px;font-size:13.5px;">📤 分享题库给朋友</button>
-            <button class="btn-secondary" id="btn-export-bank" style="padding:10px 12px;font-size:13.5px;">💾 导出备份文件</button>
-          </div>
-          <div id="custom-subjects-manage" style="margin-top:12px;"></div>
         </div>
 
         <!-- Preferences -->
@@ -314,12 +368,12 @@
           </div>
         </div>
         <div style="text-align:center;font-size:12px;color:var(--text-3);padding:6px 0 12px;">
-          刷题宝 v1.1.0 · 离线本地安全存储 · 支持自定义多学科
+          刷题宝 v1.2.0 · 离线本地安全存储 · 支持智能批量录题
         </div>
       </div>
     </section>
 
-    <!-- ==================== 5. 沉浸式刷题屏 ==================== -->
+    <!-- ==================== 6. 沉浸式刷题屏 ==================== -->
     <section id="screen-practice" class="screen">
       <div class="top-bar">
         <button class="icon-btn" id="btn-practice-back" title="返回">
@@ -327,7 +381,7 @@
         </button>
         <div style="flex:1;min-width:0;">
           <div class="top-bar-title" id="practice-title">顺序刷题</div>
-          <div class="top-bar-sub" id="practice-sub">英语四六级/考研</div>
+          <div class="top-bar-sub" id="practice-sub">微积分（高等数学）</div>
         </div>
         <button class="pill-btn" id="btn-toggle-mem">背题</button>
         <button class="icon-btn" id="btn-practice-fav" title="收藏">
@@ -343,12 +397,12 @@
 
       <div class="practice-footer">
         <button class="footer-nav-btn" id="btn-p-prev">上一题</button>
-        <button class="footer-counter" id="btn-p-counter">1 / 20</button>
+        <button class="footer-counter" id="btn-p-counter">1 / 25</button>
         <button class="footer-nav-btn primary" id="btn-p-next">下一题</button>
       </div>
     </section>
 
-    <!-- ==================== 6. 模拟考试作答屏 ==================== -->
+    <!-- ==================== 7. 模拟考试作答屏 ==================== -->
     <section id="screen-exam-run" class="screen">
       <div class="top-bar">
         <button class="icon-btn" id="btn-exam-exit" title="退出考试">
@@ -371,7 +425,7 @@
       </div>
     </section>
 
-    <!-- ==================== 7. 考试成绩与解析报告屏 ==================== -->
+    <!-- ==================== 8. 考试成绩与解析报告屏 ==================== -->
     <section id="screen-exam-result" class="screen">
       <div class="top-bar">
         <button class="icon-btn" id="btn-result-back">
@@ -382,7 +436,7 @@
       <div class="scroll-body no-nav" id="exam-result-body"></div>
     </section>
 
-    <!-- ==================== 底部导航栏 ==================== -->
+    <!-- ==================== 底部导航栏 (5 Tabs) ==================== -->
     <nav class="bottom-nav" id="bottom-nav">
       <button class="nav-item active" data-tab="home">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -397,9 +451,13 @@
         <span>错题本</span>
         <span class="nav-badge" id="nav-wrong-badge" style="display:none;">0</span>
       </button>
+      <button class="nav-item" data-tab="bank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <span>题库</span>
+      </button>
       <button class="nav-item" data-tab="stats">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span>统计/题库</span>
+        <span>统计</span>
       </button>
     </nav>
   </div>
@@ -418,53 +476,104 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗：导入题库 ==================== -->
+  <!-- ==================== 弹窗：智能批量导入（纯文本 / JSON / CSV + 可视化预览） ==================== -->
   <div class="modal-backdrop" id="modal-import">
-    <div class="modal-sheet">
+    <div class="modal-sheet" style="max-height:90vh;">
       <div class="modal-header">
-        <div class="modal-title">导入自定义题库 (JSON / CSV)</div>
+        <div class="modal-title" id="import-modal-title">智能批量导入题库</div>
         <button class="pill-btn" data-close-modal="modal-import">关闭</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:13px;color:var(--text-2);margin-bottom:12px;">
-          支持从手机选择 <b>.json</b> 或 <b>.csv</b> 题库文件，也可直接粘贴文本内容。自动识别新学科并合并去重！
-        </p>
-        <div class="btn-row" style="margin-bottom:12px;">
-          <button class="btn-primary" id="btn-pick-file">📂 从手机选文件</button>
-          <button class="btn-secondary" id="btn-fill-sample">✨ 填入示例模板</button>
-        </div>
-        <div class="form-group">
-          <label class="form-label">或直接粘贴 JSON / CSV 内容：</label>
-          <textarea id="import-textarea" class="form-textarea" placeholder="支持 JSON 数组、刷题宝导出的 JSON 文件，或表格导出的 CSV 文本..."></textarea>
-        </div>
-        <button class="btn-primary" id="btn-parse-import" style="margin-bottom:14px;">确认解析并导入</button>
+        <!-- Step 1: Input -->
+        <div id="import-step-input">
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">默认归属学科（可点选或输入新学科名）</label>
+            <div class="sub-quick-chips" id="import-sub-chips"></div>
+            <input type="text" id="import-default-subject" class="form-input" placeholder="若文本未指定学科，则归入此学科（如：微积分（高等数学））" />
+          </div>
 
-        <details style="font-size:12.5px;color:var(--text-2);">
-          <summary style="cursor:pointer;font-weight:700;color:var(--primary);margin-bottom:6px;">查看 JSON / CSV 格式说明</summary>
-          <div style="margin-top:6px;"><b>1. CSV 表格格式（可直接用 Excel 编辑后另存为 UTF-8 CSV）：</b></div>
-          <div class="code-preview">学科,题型,题干,选项A,选项B,选项C,选项D,答案,解析,标签
-医学基础,single,正常成年人安静状态心率范围是？,40-50次/分,60-100次/分,110-130次/分,140次以上,B,正常成人窦性心率为60-100次/分。,生理学
-医学基础,judge,红细胞主要负责运输氧气。,正确,错误,,,A,红细胞含血红蛋白，负责运氧。,血液</div>
-          <div><b>2. JSON 格式：</b>支持 <code>single</code>(单选)/<code>multiple</code>(多选)/<code>judge</code>(判断)，答案支持 <code>"A"</code>、<code>"ABC"</code> 或索引数组 <code>[0,2]</code>。</div>
-        </details>
+          <div style="display:flex;gap:6px;margin-bottom:10px;">
+            <button class="pill-btn primary" id="btn-paste-clipboard" style="flex:1;justify-content:center;padding:8px 6px;">📋 粘贴剪贴板</button>
+            <button class="pill-btn" id="btn-pick-file" style="flex:1;justify-content:center;padding:8px 6px;">📂 选文件</button>
+            <button class="pill-btn" id="btn-fill-sample" style="flex:1;justify-content:center;padding:8px 6px;">✨ 填入示例</button>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">直接粘贴题库纯文本 / JSON / CSV：</label>
+            <textarea id="import-textarea" class="form-textarea" style="min-height:175px;font-family:inherit;font-size:13.5px;" placeholder="支持直接从微信、Word、PDF 或 AI 对话复制粘贴题目！例如：
+1. 求极限 lim(x→0) sin(2x)/x = ?
+A. 0
+B. 1
+C. 2
+D. ∞
+答案：C
+解析：由第一重要极限可知结果为 2。
+
+也同时兼容 JSON 和 CSV 格式。"></textarea>
+          </div>
+
+          <button class="btn-primary" id="btn-preview-import" style="margin-bottom:10px;">🔍 智能识别并预览</button>
+          <button class="btn-secondary" id="btn-jump-ai-from-import" style="margin-bottom:12px;">🤖 没有现成文本？去复制 AI 出题提示词</button>
+
+          <details style="font-size:12.5px;color:var(--text-2);">
+            <summary style="cursor:pointer;font-weight:700;color:var(--primary);margin-bottom:6px;">支持哪些粘贴格式？</summary>
+            <div style="line-height:1.65;margin-top:4px;">
+              • <b>纯文本题库</b>：支持 `1.` / `1、` / `（1）` / `第1题`；选项支持分行或同行（`A. ... B. ...`）；支持 `答案：B`、`答案：AC`、`答案：正确`、题干内嵌 `（B）`；支持 `解析：...`、`标签：...`、`学科：...`<br/>
+              • <b>判断题</b>：只要答案写 `正确/错误/对/错/√/×`，无需手写选项即可自动识别为判断题<br/>
+              • <b>CSV / JSON</b>：兼容 Excel 导出的 UTF-8/GBK CSV 以及刷题宝导出的 JSON 备份文件
+            </div>
+          </details>
+        </div>
+
+        <!-- Step 2: Preview -->
+        <div id="import-step-preview" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
+            <div style="font-size:13.5px;font-weight:700;" id="import-preview-summary">已识别 0 道题</div>
+            <button class="pill-btn" id="btn-preview-toggle-all" style="font-size:12px;">全选 / 反选</button>
+          </div>
+          <div id="import-preview-warnings"></div>
+          <div id="import-preview-list"></div>
+          <div class="btn-row" style="margin-top:12px;position:sticky;bottom:0;background:var(--surface);padding-top:8px;">
+            <button class="btn-secondary" id="btn-preview-back">← 返回修改</button>
+            <button class="btn-primary" id="btn-confirm-import">✓ 确认导入 (0 题)</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 弹窗：手动录入单题 ==================== -->
+  <!-- ==================== 弹窗：可视化录题 / 编辑题目（含数学符号栏） ==================== -->
   <div class="modal-backdrop" id="modal-add-q">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <div class="modal-title">手动添加题目 / 新建学科</div>
+    <div class="modal-sheet" style="max-height:92vh;">
+      <div class="modal-header" style="margin-bottom:10px;">
+        <div>
+          <div class="modal-title" id="editor-modal-title">手动录入题目</div>
+          <div style="font-size:11.5px;color:var(--primary);font-weight:700;" id="editor-session-badge"></div>
+        </div>
         <button class="pill-btn" data-close-modal="modal-add-q">关闭</button>
       </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label class="form-label">所属学科（选已有或输入新学科名）</label>
-          <input type="text" id="add-q-subject" list="subject-datalist" class="form-input" placeholder="例如：考研政治、医学护理、日语N2..." />
-          <datalist id="subject-datalist"></datalist>
+
+      <!-- Sticky Math & Logic Symbol Quick Bar -->
+      <div class="math-toolbar-wrap">
+        <div class="math-toolbar-head">
+          <div class="math-cat-pills" id="math-cat-pills">
+            <button class="math-cat-pill active" data-mcat="calc">微积分符号</button>
+            <button class="math-cat-pill" data-mcat="dm">离散/逻辑</button>
+            <button class="math-cat-pill" data-mcat="common">上下标/希腊</button>
+          </div>
+          <span style="font-size:11px;color:var(--text-3);">点按插入光标处</span>
         </div>
-        <div class="form-group">
+        <div class="math-keys-row" id="math-keys-row"></div>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label">所属学科（点选已有，或直接输入新学科名）</label>
+          <div class="sub-quick-chips" id="editor-sub-chips"></div>
+          <input type="text" id="add-q-subject" class="form-input" placeholder="例如：微积分（高等数学）、离散数学、线性代数..." />
+        </div>
+
+        <div class="form-group" style="margin-bottom:10px;">
           <label class="form-label">题型</label>
           <div class="segment-row" id="add-q-type-opts">
             <button class="seg-opt active" data-val="single">单选题</button>
@@ -472,29 +581,127 @@
             <button class="seg-opt" data-val="judge">判断题</button>
           </div>
         </div>
-        <div class="form-group">
+
+        <div class="form-group" style="margin-bottom:10px;">
           <label class="form-label">题干内容</label>
-          <textarea id="add-q-stem" class="form-textarea" style="min-height:74px;font-family:inherit;font-size:14px;" placeholder="输入题目问题..."></textarea>
+          <textarea id="add-q-stem" class="form-textarea" style="min-height:78px;font-family:inherit;font-size:14px;" placeholder="输入题目问题（可用上方数学符号快捷栏插入公式符号）..."></textarea>
         </div>
+
+        <!-- Single / Multiple Interactive Options -->
         <div id="add-q-options-wrap">
-          <div class="form-group"><label class="form-label">选项 A</label><input type="text" id="add-q-opt0" class="form-input" placeholder="选项 A 内容" /></div>
-          <div class="form-group"><label class="form-label">选项 B</label><input type="text" id="add-q-opt1" class="form-input" placeholder="选项 B 内容" /></div>
-          <div class="form-group"><label class="form-label">选项 C（可选）</label><input type="text" id="add-q-opt2" class="form-input" placeholder="选项 C 内容" /></div>
-          <div class="form-group"><label class="form-label">选项 D（可选）</label><input type="text" id="add-q-opt3" class="form-input" placeholder="选项 D 内容" /></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <label class="form-label" style="margin-bottom:0;" id="opt-ans-hint">选项列表（点左侧字母圈设正确答案）</label>
+            <button class="pill-btn" id="btn-add-opt-row" style="font-size:12px;padding:4px 10px;">+ 添加选项</button>
+          </div>
+          <div id="editor-options-container"></div>
         </div>
-        <div class="form-group">
-          <label class="form-label" id="add-q-ans-label">正确答案（如 A，多选填 AB）</label>
-          <input type="text" id="add-q-answer" class="form-input" placeholder="例如：A 或 AC" />
+
+        <!-- Judge Interactive Answer Cards -->
+        <div id="add-q-judge-wrap" style="display:none;">
+          <label class="form-label">点击选择正确答案</label>
+          <div class="judge-ans-grid">
+            <button class="judge-ans-card active-ok" id="btn-judge-true">✓ 正确</button>
+            <button class="judge-ans-card" id="btn-judge-false">✕ 错误</button>
+          </div>
         </div>
-        <div class="form-group">
+
+        <div class="form-group" style="margin-bottom:10px;">
           <label class="form-label">答案解析（可选）</label>
-          <textarea id="add-q-explain" class="form-textarea" style="min-height:66px;font-family:inherit;font-size:14px;" placeholder="输入解析，方便复盘记忆..."></textarea>
+          <textarea id="add-q-explain" class="form-textarea" style="min-height:66px;font-family:inherit;font-size:14px;" placeholder="输入解题思路、公式推导或记忆口诀..."></textarea>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:12px;">
+          <div>
+            <label class="form-label">知识点标签</label>
+            <input type="text" id="add-q-tag" class="form-input" placeholder="如：洛必达法则" />
+          </div>
+          <div>
+            <label class="form-label">难度</label>
+            <select id="add-q-diff" class="form-select">
+              <option value="1">★☆☆ 简单</option>
+              <option value="2" selected>★★☆ 中等</option>
+              <option value="3">★★★ 较难</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-row" id="editor-create-actions">
+          <button class="btn-secondary" id="btn-save-close-q">保存并关闭</button>
+          <button class="btn-primary" id="btn-save-next-q">保存并连录下一题</button>
+        </div>
+        <button class="btn-primary" id="btn-save-edit-q" style="display:none;">保存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：AI 出题提示词助手 ==================== -->
+  <div class="modal-backdrop" id="modal-ai-prompt">
+    <div class="modal-sheet" style="max-height:88vh;">
+      <div class="modal-header">
+        <div class="modal-title">🤖 AI 生成题库专用提示词</div>
+        <button class="pill-btn" data-close-modal="modal-ai-prompt">关闭</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:var(--text-2);margin-bottom:10px;">
+          复制下方提示词发给 <b>豆包 / DeepSeek / Kimi / ChatGPT / Gemini</b>（可附带试卷照片或课件 PDF），再把 AI 回复一键粘贴到「批量粘贴」即可秒变刷题库！
+        </p>
+
+        <div class="segment-row" id="ai-prompt-scene" style="margin-bottom:12px;">
+          <button class="seg-opt active" data-scene="photo">📷 拍照/课件转题</button>
+          <button class="seg-opt" data-scene="topic">📚 按章节出题</button>
+          <button class="seg-opt" data-scene="notes">🔄 笔记整理成题</button>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:10px;">
+          <div style="flex:2;">
+            <label class="form-label">学科 / 章节</label>
+            <input type="text" id="ai-prompt-topic" class="form-input" value="微积分（高等数学）" placeholder="如：离散数学-图论" />
+          </div>
+          <div style="flex:1;">
+            <label class="form-label">出题数量</label>
+            <select id="ai-prompt-count" class="form-select">
+              <option value="10">10 题</option>
+              <option value="20" selected>20 题</option>
+              <option value="30">30 题</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="prompt-preview" id="ai-prompt-preview"></div>
+
+        <div class="btn-row">
+          <button class="btn-primary" id="btn-copy-ai-prompt">📋 一键复制提示词</button>
+          <button class="btn-secondary" id="btn-ai-go-paste">去粘贴结果 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：新建 / 编辑学科 ==================== -->
+  <div class="modal-backdrop" id="modal-subject">
+    <div class="modal-sheet" style="max-height:84vh;">
+      <div class="modal-header">
+        <div class="modal-title" id="subject-modal-title">新建学科</div>
+        <button class="pill-btn" data-close-modal="modal-subject">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">学科名称</label>
+          <input type="text" id="sub-edit-name" class="form-input" placeholder="例如：线性代数、概率论与数理统计..." />
         </div>
         <div class="form-group">
-          <label class="form-label">知识点标签（可选）</label>
-          <input type="text" id="add-q-tag" class="form-input" placeholder="例如：高频考点" />
+          <label class="form-label">简介（可选）</label>
+          <input type="text" id="sub-edit-desc" class="form-input" placeholder="例如：矩阵、行列式、特征值与二次型" />
         </div>
-        <button class="btn-primary" id="btn-save-add-q">保存到题库</button>
+        <div class="form-group">
+          <label class="form-label">选择图标</label>
+          <div class="emoji-grid" id="sub-emoji-grid"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">主题色</label>
+          <div class="color-row" id="sub-color-row"></div>
+        </div>
+        <button class="btn-primary" id="btn-save-subject">保存学科</button>
       </div>
     </div>
   </div>
@@ -520,5 +727,6 @@
 
   <script src="questions.js"></script>
   <script src="app.js"></script>
+  <script src="bank.js"></script>
 </body>
 </html>

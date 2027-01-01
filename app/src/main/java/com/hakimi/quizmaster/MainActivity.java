@@ -2,6 +2,9 @@ package com.hakimi.quizmaster;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -375,8 +378,35 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean copyText(String text) {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm == null) return false;
+                ClipData clip = ClipData.newPlainText("ShuatiBao", text == null ? "" : text);
+                cm.setPrimaryClip(clip);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String readClipboard() {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm == null || !cm.hasPrimaryClip()) return "";
+                ClipData clip = cm.getPrimaryClip();
+                if (clip == null || clip.getItemCount() == 0) return "";
+                CharSequence cs = clip.getItemAt(0).coerceToText(MainActivity.this);
+                return cs == null ? "" : cs.toString();
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
         public String getAppVersion() {
-            return "1.1.0";
+            return "1.2.0";
         }
     }
 }
